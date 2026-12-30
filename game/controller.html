@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Wheel Controller</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      background: #0f0f1a;
+      color: #e5e7eb;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 32px 24px;
+    }
+
+    h1 { color: #f59e0b; font-size: 1.5rem; }
+
+    #spin-btn {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 35% 35%, #f59e0b, #ef4444);
+      color: #fff;
+      font-size: 2rem; font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 0 40px rgba(245,158,11,0.45), 0 8px 24px rgba(0,0,0,0.5);
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.1s;
+    }
+    #spin-btn:active { transform: scale(0.92); }
+    #spin-btn:disabled {
+      background: radial-gradient(circle at 35% 35%, #444, #222);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* post-land buttons, hidden until wheel lands */
+    #post-land {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 300px;
+    }
+    #post-land.show { display: flex; }
+
+    #prize-won {
+      font-size: 1.3rem;
+      font-weight: 700;
+      text-align: center;
+      color: #f59e0b;
+      padding: 12px 16px;
+      background: #1f2937;
+      border-radius: 12px;
+      width: 100%;
+    }
+
+    #remove-btn {
+      width: 100%;
+      padding: 20px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #remove-btn:active { opacity: 0.85; }
+
+    #spin-again-btn {
+      background: none;
+      border: 1px solid #374151;
+      color: #9ca3af;
+      font-size: 0.9rem;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #spin-again-btn:active { opacity: 0.7; }
+
+    #status {
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+    #status.connected { color: #22c55e; }
+  </style>
+</head>
+<body>
+  <h1>🎡 Wheel Controller</h1>
+
+  <button id="spin-btn" disabled>SPIN</button>
+
+  <div id="post-land">
+    <div id="prize-won"></div>
+    <button id="remove-btn">✅ Remove &amp; Spin Again</button>
+    <button id="spin-again-btn">Spin Again (keep prize)</button>
+  </div>
+
+  <div id="status">Connecting…</div>
+
+<script>
+  const spinBtn      = document.getElementById('spin-btn');
+  const postLand     = document.getElementById('post-land');
+  const prizeWon     = document.getElementById('prize-won');
+  const removeBtn    = document.getElementById('remove-btn');
+  const spinAgainBtn = document.getElementById('spin-again-btn');
+  const status       = document.getElementById('status');
+  let ws;
+
+  function send(type) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type }));
+  }
+
+  spinBtn.addEventListener('click', () => {
+    send('spin');
+    spinBtn.disabled = true;
+    postLand.classList.remove('show');
+  });
+
+  removeBtn.addEventListener('click', () => {
+    send('remove');
+    send('spin');
+    postLand.classList.remove('show');
+    spinBtn.disabled = true;
+  });
+
+  spinAgainBtn.addEventListener('click', () => {
+    send('spinAgain');
+    postLand.classList.remove('show');
+    spinBtn.disabled = true;
+  });
+
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}`);
+
+    ws.onopen = () => {
+      status.textContent = '✅ Connected';
+      status.className = 'connected';
+      spinBtn.disabled = false;
+    };
+
+    ws.onmessage = e => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'landed') {
+        prizeWon.textContent = `🎁 ${msg.prize}`;
+        postLand.classList.add('show');
+        spinBtn.disabled = true;
+      }
+      if (msg.type === 'done') {
+        postLand.classList.remove('show');
+        spinBtn.disabled = true;
+        status.textContent = '🏆 All prizes won!';
+      }
+    };
+
+    ws.onclose = () => {
+      status.textContent = 'Disconnected — retrying…';
+      status.className = '';
+      spinBtn.disabled = true;
+      setTimeout(connect, 2000);
+    };
+  }
+
+  connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Prize Wheel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f1a;
+      color: #e5e7eb;
+      font-family: Arial, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* ── EMPLOYEE SIDEBAR ── */
+    #prize-sidebar {
+      width: 300px;
+      flex-shrink: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      background: rgba(255,255,255,0.03);
+      border-right: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── WINNERS LOG ── */
+    #winners-sidebar {
+      width: 320px;
+      flex-shrink: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      background: rgba(255,255,255,0.03);
+      border-left: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    #sidebar-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #4b5563;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    #prize-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .prize-tag {
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: #e5e7eb;
+      background: rgba(255,255,255,0.06);
+      white-space: normal;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      transition: opacity 0.4s;
+    }
+
+    .prize-tag.won {
+      opacity: 0.25;
+      text-decoration: line-through;
+    }
+
+    .win-entry {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      white-space: normal;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      min-height: 60px;
+    }
+    .win-entry .we-name,
+    .win-entry .we-prize {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+    .win-entry .we-arrow {
+      font-size: 1.2rem;
+      color: rgba(255,255,255,0.7);
+      flex-shrink: 0;
+      margin: 0 4px;
+    }
+
+    /* ── WHEEL AREA ── */
+    #wheel-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #wheel-wrap {
+      position: relative;
+      flex-shrink: 0;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+    }
+
+    #wheel-canvas { 
+      display: block; 
+      border-radius: 50%;
+      box-shadow: 
+        inset 0 0 30px rgba(0,0,0,0.5),
+        0 5px 15px rgba(0,0,0,0.4),
+        0 0 0 1px rgba(255,255,255,0.1);
+    }
+
+    #pointer-canvas {
+      position: absolute;
+      top: 50%;
+      right: -80px;
+      transform: translateY(-50%);
+      width: 80px;
+      height: 60px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #pointer {
+      position: absolute;
+      top: 50%;
+      right: -40px;
+      transform: translateY(-50%) perspective(100px) rotateY(-10deg);
+      transform-origin: 100% 50%;
+      width: 0;
+      height: 0;
+      border-top: 20px solid transparent;
+      border-bottom: 20px solid transparent;
+      border-right: 80px solid #fff;
+      z-index: 11;
+      filter: 
+        drop-shadow(0 0 8px rgba(0,0,0,0.6))
+        drop-shadow(2px 0 4px rgba(0,0,0,0.3));
+      transition: transform 0.1s ease-out;
+    }
+    
+    #pointer::before {
+      content: '';
+      position: absolute;
+      top: -15px;
+      right: -80px;
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, #fff, #ccc);
+      border-radius: 50%;
+      box-shadow: 
+        inset 0 0 10px rgba(0,0,0,0.2),
+        0 2px 8px rgba(0,0,0,0.3);
+      z-index: 12;
+    }
+    
+    #pointer-hinge {
+      position: absolute;
+      top: 50%;
+      right: -20px;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      background: linear-gradient(135deg, #888, #444);
+      border-radius: 50%;
+      box-shadow: 
+        inset 0 0 5px rgba(0,0,0,0.5),
+        0 2px 6px rgba(0,0,0,0.4);
+      z-index: 10;
+    }
+
+    /* ── WIN OVERLAY ── */
+    #win-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 24px;
+      z-index: 20;
+    }
+    #win-overlay.show { display: flex; }
+
+    #win-text {
+      font-size: clamp(3rem, 8vw, 7rem);
+      font-weight: 900;
+      text-align: center;
+      text-shadow: 0 0 40px currentColor;
+      animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    #win-name {
+      font-size: clamp(2.5rem, 6vw, 5.5rem);
+      font-weight: 900;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 0 30px rgba(255,255,255,0.6);
+    }
+    #win-prize {
+      font-size: clamp(2rem, 5vw, 4.5rem);
+      font-weight: 700;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 0 30px rgba(255,255,255,0.5);
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.3); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #prize-sidebar { position: relative; z-index: 1; }
+    #wheel-area    { position: relative; z-index: 1; }
+    #winners-sidebar { position: relative; z-index: 1; }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 19;
+    }
+
+    #bottom-bar {
+      position: fixed;
+      bottom: 0; left: 300px; right: 320px;
+      display: flex;
+      justify-content: center;
+      padding: 16px 32px;
+      pointer-events: none;
+    }
+
+    #prizes-left { color: #6b7280; font-size: 1rem; }
+
+    #done-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0f0f1a;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      font-weight: 900;
+      color: #f59e0b;
+      z-index: 30;
+      text-align: center;
+    }
+    #done-screen.show { display: flex; }
+  </style>
+</head>
+<body>
+
+  <canvas id="bg-canvas"></canvas>
+
+  <div id="prize-sidebar">
+    <div id="sidebar-title">👤 Employees</div>
+    <div id="prize-list"></div>
+  </div>
+
+  <div id="wheel-area">
+    <div id="wheel-wrap">
+      <div id="pointer-hinge"></div>
+      <div id="pointer"></div>
+      <canvas id="wheel-canvas"></canvas>
+    </div>
+  </div>
+
+  <div id="winners-sidebar">
+    <div id="sidebar-title">🏆 Winners</div>
+    <div id="winners-list"></div>
+  </div>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="win-overlay">
+    <div id="win-text">🎉 WINNER! 🎉</div>
+    <div id="win-name"></div>
+    <div id="win-prize"></div>
+  </div>
+
+  <div id="bottom-bar">
+    <div id="prizes-left"></div>
+  </div>
+
+  <div id="done-screen">🏆 All Prizes Won! 🏆</div>
+
+<script>
+// ── BACKGROUND ───────────────────────────────────────────────────────────────
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+const THEME_NAME = localStorage.getItem('wheel-theme') || 'default';
+
+const BG_COLORS = {
+  default:   { bg: '#0f0f1a' },
+  halloween: { bg: '#0d0208' },
+  christmas: { bg: '#0a1a0a' },
+  july4:     { bg: '#05050f' },
+  spring:    { bg: '#0d1a0d' },
+  winter:    { bg: '#05080f' },
+};
+
+let bgParticles = [];
+
+function initBg() {
+  bgCanvas.width  = window.innerWidth;
+  bgCanvas.height = window.innerHeight;
+  bgParticles = [];
+  const W = bgCanvas.width, H = bgCanvas.height;
+
+  if (THEME_NAME === 'default') {
+    for (let i = 0; i < 40; i++) bgParticles.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: 4 + Math.random() * 18,
+      color: COLORS[i % COLORS.length],
+      vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+      alpha: 0.12 + Math.random() * 0.15,
+    });
+  } else if (THEME_NAME === 'halloween') {
+    // bats
+    for (let i = 0; i < 18; i++) bgParticles.push({
+      type: 'bat', x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 1.2, vy: (Math.random() - 0.5) * 0.8,
+      size: 10 + Math.random() * 16, flapT: Math.random() * Math.PI * 2,
+    });
+    // ghosts
+    for (let i = 0; i < 8; i++) bgParticles.push({
+      type: 'ghost', x: Math.random() * W, y: Math.random() * H,
+      vy: -0.3 - Math.random() * 0.3, bobT: Math.random() * Math.PI * 2,
+      size: 20 + Math.random() * 30, alpha: 0.07 + Math.random() * 0.08,
+    });
+  } else if (THEME_NAME === 'christmas') {
+    for (let i = 0; i < 80; i++) bgParticles.push({
+      type: 'snow', x: Math.random() * W, y: Math.random() * H,
+      r: 2 + Math.random() * 5,
+      vx: (Math.random() - 0.5) * 0.4, vy: 0.4 + Math.random() * 0.8,
+      alpha: 0.4 + Math.random() * 0.5,
+    });
+    for (let i = 0; i < 30; i++) bgParticles.push({
+      type: 'star', x: Math.random() * W, y: Math.random() * H,
+      r: 1 + Math.random() * 2, twinkleT: Math.random() * Math.PI * 2,
+    });
+  } else if (THEME_NAME === 'july4') {
+    for (let i = 0; i < 60; i++) bgParticles.push({
+      type: 'spark', x: Math.random() * W, y: H + Math.random() * H,
+      vx: (Math.random() - 0.5) * 1.5, vy: -(1.5 + Math.random() * 2.5),
+      color: ['#dc2626','#1d4ed8','#e5e7eb'][Math.floor(Math.random()*3)],
+      life: Math.random(), decay: 0.004 + Math.random() * 0.004,
+      r: 2 + Math.random() * 3,
+    });
+  } else if (THEME_NAME === 'spring') {
+    for (let i = 0; i < 50; i++) bgParticles.push({
+      type: 'petal', x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.6, vy: 0.5 + Math.random() * 0.8,
+      rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.04,
+      color: ['#f9a8d4','#fbcfe8','#fde68a','#bbf7d0','#c4b5fd'][Math.floor(Math.random()*5)],
+      w: 8 + Math.random() * 10, h: 5 + Math.random() * 6,
+      alpha: 0.5 + Math.random() * 0.4,
+    });
+  } else if (THEME_NAME === 'winter') {
+    for (let i = 0; i < 70; i++) bgParticles.push({
+      type: 'flake', x: Math.random() * W, y: Math.random() * H,
+      r: 2 + Math.random() * 6, spokes: 6,
+      vx: (Math.random() - 0.5) * 0.3, vy: 0.3 + Math.random() * 0.6,
+      rot: Math.random() * Math.PI * 2, vr: 0.005 + Math.random() * 0.01,
+      alpha: 0.3 + Math.random() * 0.5,
+    });
+  }
+}
+
+function drawBat(ctx, x, y, size, flapT) {
+  const flap = Math.sin(flapT) * 0.5;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(80,0,120,0.5)';
+  // body
+  ctx.beginPath(); ctx.ellipse(0, 0, size * 0.2, size * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+  // wings
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-size, -size * flap, -size * 0.8, size * 0.3, 0, size * 0.1);
+  ctx.bezierCurveTo(size * 0.8, size * 0.3, size, -size * flap, 0, 0);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGhost(ctx, x, y, size, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(x, y - size * 0.2, size * 0.5, Math.PI, 0);
+  ctx.lineTo(x + size * 0.5, y + size * 0.4);
+  for (let i = 0; i < 3; i++) {
+    const wx = x + size * 0.5 - (i + 0.5) * (size / 3);
+    ctx.quadraticCurveTo(wx + size / 6, y + size * 0.55, wx, y + size * 0.4);
+  }
+  ctx.lineTo(x - size * 0.5, y + size * 0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlake(ctx, x, y, r, spokes, rot, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = '#bfdbfe';
+  ctx.lineWidth = 1;
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  for (let i = 0; i < spokes; i++) {
+    ctx.save();
+    ctx.rotate((Math.PI * 2 / spokes) * i);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.5); ctx.lineTo(-r * 0.25, -r * 0.7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.5); ctx.lineTo( r * 0.25, -r * 0.7); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function animateBg() {
+  const W = bgCanvas.width, H = bgCanvas.height;
+  const bgColor = BG_COLORS[THEME_NAME]?.bg || '#0f0f1a';
+  bgCtx.fillStyle = bgColor;
+  bgCtx.fillRect(0, 0, W, H);
+
+  bgParticles.forEach(p => {
+    if (THEME_NAME === 'default') {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -p.r) p.x = W + p.r;
+      if (p.x > W + p.r) p.x = -p.r;
+      if (p.y < -p.r) p.y = H + p.r;
+      if (p.y > H + p.r) p.y = -p.r;
+      bgCtx.beginPath();
+      bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = p.color;
+      bgCtx.globalAlpha = p.alpha;
+      bgCtx.fill();
+      bgCtx.globalAlpha = 1;
+
+    } else if (THEME_NAME === 'halloween') {
+      if (p.type === 'bat') {
+        p.x += p.vx; p.y += p.vy; p.flapT += 0.12;
+        if (p.x < -50) p.x = W + 50;
+        if (p.x > W + 50) p.x = -50;
+        if (p.y < -50) p.y = H + 50;
+        if (p.y > H + 50) p.y = -50;
+        drawBat(bgCtx, p.x, p.y, p.size, p.flapT);
+      } else {
+        p.bobT += 0.01; p.y += p.vy;
+        p.x += Math.sin(p.bobT) * 0.4;
+        if (p.y < -p.size * 2) p.y = H + p.size;
+        drawGhost(bgCtx, p.x, p.y, p.size, p.alpha);
+      }
+
+    } else if (THEME_NAME === 'christmas') {
+      if (p.type === 'snow') {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; }
+        bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(255,255,255,${p.alpha})`; bgCtx.fill();
+      } else {
+        p.twinkleT += 0.03;
+        const a = 0.3 + Math.abs(Math.sin(p.twinkleT)) * 0.7;
+        bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(255,255,200,${a})`; bgCtx.fill();
+      }
+
+    } else if (THEME_NAME === 'july4') {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.life -= p.decay;
+      if (p.life <= 0) {
+        p.x = Math.random() * W; p.y = H + Math.random() * 100;
+        p.vx = (Math.random() - 0.5) * 1.5; p.vy = -(1.5 + Math.random() * 2.5);
+        p.life = 0.8 + Math.random() * 0.2;
+        p.color = ['#dc2626','#1d4ed8','#e5e7eb'][Math.floor(Math.random()*3)];
+      }
+      bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      bgCtx.fillStyle = p.color; bgCtx.globalAlpha = p.life * 0.6; bgCtx.fill();
+      bgCtx.globalAlpha = 1;
+
+    } else if (THEME_NAME === 'spring') {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+      bgCtx.save();
+      bgCtx.globalAlpha = p.alpha;
+      bgCtx.translate(p.x, p.y); bgCtx.rotate(p.rot);
+      bgCtx.fillStyle = p.color;
+      bgCtx.beginPath(); bgCtx.ellipse(0, 0, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
+      bgCtx.fill(); bgCtx.restore();
+
+    } else if (THEME_NAME === 'winter') {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+      drawFlake(bgCtx, p.x, p.y, p.r, p.spokes, p.rot, p.alpha);
+    }
+  });
+
+  requestAnimationFrame(animateBg);
+}
+
+window.addEventListener('resize', initBg);
+
+// ── THEMES ────────────────────────────────────────────────────────────────────
+const THEMES = {
+  default:   ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#a855f7','#ec4899','#f43f5e','#10b981','#8b5cf6','#fbbf24'],
+  halloween: ['#f97316','#7c3aed','#1c1917','#ea580c','#6d28d9','#292524','#c2410c','#5b21b6','#44403c','#fb923c','#8b5cf6','#57534e'],
+  christmas: ['#dc2626','#16a34a','#ca8a04','#b91c1c','#15803d','#a16207','#ef4444','#22c55e','#eab308','#991b1b','#166534','#854d0e'],
+  july4:     ['#dc2626','#1d4ed8','#e5e7eb','#b91c1c','#1e40af','#d1d5db','#ef4444','#3b82f6','#f9fafb','#991b1b','#1e3a8a','#9ca3af'],
+  spring:    ['#f9a8d4','#86efac','#fde68a','#c4b5fd','#6ee7b7','#fca5a5','#a5f3fc','#fdba74','#d9f99d','#fbcfe8','#bbf7d0','#fef08a'],
+  winter:    ['#bfdbfe','#e0e7ff','#ddd6fe','#93c5fd','#c7d2fe','#a5b4fc','#7dd3fc','#a78bfa','#38bdf8','#818cf8','#60a5fa','#6366f1'],
+};
+
+const COLORS = THEMES[localStorage.getItem('wheel-theme') || 'default'];
+
+// ── LOAD DATA ─────────────────────────────────────────────────────────────────
+const allPrizes = (localStorage.getItem('wheel-prizes') || '')
+  .split('\n').map(l => l.trim()).filter(Boolean);
+const allEmployees = (localStorage.getItem('wheel-employees') || '')
+  .split('\n').map(l => l.trim()).filter(Boolean);
+
+if (allPrizes.length < 2) {
+  document.body.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:16px;font-size:1.5rem;color:#9ca3af;font-family:Arial">No prizes found.<br><a href="index.html" style="color:#f59e0b">← Go to Setup</a></div>';
+}
+
+let prizeIndices = allPrizes.map((_, i) => i);
+let remainingEmployees = [...allEmployees];
+let rotation = 0;
+let spinning = false;
+let lastWinner = null;
+let lastEmployee = null;
+
+// ── SIDEBARS ──────────────────────────────────────────────────────────────────
+function buildSidebar() {
+  const list = document.getElementById('prize-list');
+  const maxItems = Math.floor((window.innerHeight - 100) / 44);
+  list.innerHTML = allEmployees.slice(0, maxItems).map((name, i) =>
+    `<div class="prize-tag" id="etag-${i}">${name}</div>`
+  ).join('');
+}
+
+function markEmployeeUsed(name) {
+  const idx = allEmployees.indexOf(name);
+  const el = document.getElementById(`etag-${idx}`);
+  if (el) el.classList.add('won');
+}
+
+function addWinnerToLog(name, prize, color) {
+  const list = document.getElementById('winners-list');
+  const entry = document.createElement('div');
+  entry.className = 'win-entry';
+  entry.style.background = color;
+  entry.innerHTML = `<div class="we-name">${name}</div><div class="we-arrow">→</div><div class="we-prize">${prize}</div>`;
+  list.insertBefore(entry, list.firstChild);
+}
+
+// ── WHEEL ─────────────────────────────────────────────────────────────────────
+const wCanvas = document.getElementById('wheel-canvas');
+const wCtx = wCanvas.getContext('2d');
+const wheelWrap = document.getElementById('wheel-wrap');
+
+function getSize() {
+  return Math.min(window.innerWidth - 620, window.innerHeight) * 0.92;
+}
+
+function resizeWheel() {
+  const SIZE = getSize();
+  wCanvas.width = SIZE;
+  wCanvas.height = SIZE;
+  wheelWrap.style.width = SIZE + 'px';
+  wheelWrap.style.height = SIZE + 'px';
+  drawWheel();
+}
+window.addEventListener('resize', () => { buildSidebar(); resizeWheel(); });
+
+function drawWheel() {
+  const SIZE = wCanvas.width || getSize();
+  const CX = SIZE / 2, CY = SIZE / 2, R = SIZE / 2 - 6;
+  wCtx.clearRect(0, 0, SIZE, SIZE);
+  if (prizeIndices.length === 0) return;
+  const seg = (Math.PI * 2) / prizeIndices.length;
+
+  // Draw wheel background with 3D effect
+  wCtx.beginPath();
+  wCtx.arc(CX, CY, R, 0, Math.PI * 2);
+  wCtx.fillStyle = '#1a1a2e';
+  wCtx.fill();
+  wCtx.strokeStyle = 'rgba(255,255,255,0.1)';
+  wCtx.lineWidth = 2;
+  wCtx.stroke();
+
+  prizeIndices.forEach((origIdx, i) => {
+    const start = rotation + i * seg;
+    const end = start + seg;
+    const color = COLORS[origIdx % COLORS.length];
+
+    // Draw slice with 3D gradient
+    wCtx.beginPath();
+    wCtx.moveTo(CX, CY);
+    wCtx.arc(CX, CY, R, start, end);
+    wCtx.closePath();
+    
+    // Create gradient for 3D effect
+    const midAngle = start + seg / 2;
+    const gradX = CX + Math.cos(midAngle) * R * 0.7;
+    const gradY = CY + Math.sin(midAngle) * R * 0.7;
+    const gradient = wCtx.createRadialGradient(CX, CY, 0, gradX, gradY, R);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, darkenColor(color, 0.4));
+    
+    wCtx.fillStyle = gradient;
+    wCtx.fill();
+    
+    // Draw slice border
+    wCtx.strokeStyle = 'rgba(0,0,0,0.3)';
+    wCtx.lineWidth = 2;
+    wCtx.stroke();
+
+    // Draw peg at the edge of each slice
+    const pegAngle = start + seg;
+    const pegX = CX + Math.cos(pegAngle) * (R - 4);
+    const pegY = CY + Math.sin(pegAngle) * (R - 4);
+    
+    wCtx.save();
+    wCtx.translate(pegX, pegY);
+    wCtx.rotate(pegAngle + Math.PI/2);
+    
+    // Draw 3D peg
+    wCtx.beginPath();
+    wCtx.ellipse(0, 0, 6, 10, 0, 0, Math.PI * 2);
+    const pegGradient = wCtx.createLinearGradient(-6, -10, 6, 10);
+    pegGradient.addColorStop(0, '#fff');
+    pegGradient.addColorStop(0.5, '#ccc');
+    pegGradient.addColorStop(1, '#999');
+    wCtx.fillStyle = pegGradient;
+    wCtx.fill();
+    
+    // Peg highlight
+    wCtx.beginPath();
+    wCtx.ellipse(-2, -5, 2, 4, 0, 0, Math.PI * 2);
+    wCtx.fillStyle = 'rgba(255,255,255,0.6)';
+    wCtx.fill();
+    
+    wCtx.restore();
+
+    // Draw text
+    wCtx.save();
+    wCtx.translate(CX, CY);
+    wCtx.rotate(start + seg / 2);
+    wCtx.textAlign = 'right';
+    wCtx.fillStyle = '#fff';
+    wCtx.shadowColor = 'rgba(0,0,0,0.8)';
+    wCtx.shadowBlur = 8;
+    wCtx.shadowOffsetX = 2;
+    wCtx.shadowOffsetY = 2;
+    const fontSize = Math.min(22, Math.max(11, SIZE * 0.53 / prizeIndices.length));
+    wCtx.font = `bold ${fontSize}px Arial`;
+    let label = allPrizes[origIdx];
+    while (wCtx.measureText(label).width > R - 50 && label.length > 4) label = label.slice(0, -1);
+    if (label !== allPrizes[origIdx]) label = label.slice(0, -1) + '…';
+    wCtx.fillText(label, R - 25, fontSize * 0.35);
+    wCtx.restore();
+  });
+
+  // Draw center cap with 3D effect
+  const capR = Math.max(25, SIZE * 0.05);
+  wCtx.beginPath();
+  wCtx.arc(CX, CY, capR, 0, Math.PI * 2);
+  const centerGradient = wCtx.createRadialGradient(CX, CY, 0, CX, CY, capR);
+  centerGradient.addColorStop(0, '#2d2d4d');
+  centerGradient.addColorStop(1, '#0f0f1a');
+  wCtx.fillStyle = centerGradient;
+  wCtx.fill();
+  
+  // Center cap border and highlight
+  wCtx.strokeStyle = 'rgba(255,255,255,0.2)';
+  wCtx.lineWidth = 3;
+  wCtx.stroke();
+  
+  // Center screw
+  wCtx.beginPath();
+  wCtx.arc(CX, CY, capR * 0.3, 0, Math.PI * 2);
+  const screwGradient = wCtx.createRadialGradient(CX, CY, 0, CX, CY, capR * 0.3);
+  screwGradient.addColorStop(0, '#666');
+  screwGradient.addColorStop(1, '#333');
+  wCtx.fillStyle = screwGradient;
+  wCtx.fill();
+  
+  // Screw slot
+  wCtx.beginPath();
+  wCtx.moveTo(CX - capR * 0.15, CY);
+  wCtx.lineTo(CX + capR * 0.15, CY);
+  wCtx.strokeStyle = '#111';
+  wCtx.lineWidth = 2;
+  wCtx.stroke();
+}
+
+// Helper function to darken colors for 3D effect
+function darkenColor(color, amount) {
+  const hex = color.replace('#', '');
+  const r = Math.max(0, parseInt(hex.substr(0, 2), 16) * (1 - amount));
+  const g = Math.max(0, parseInt(hex.substr(2, 2), 16) * (1 - amount));
+  const b = Math.max(0, parseInt(hex.substr(4, 2), 16) * (1 - amount));
+  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+}
+
+function getWinner() {
+  return getWinnerFromArrow();
+}
+
+function updateCount() {
+  document.getElementById('prizes-left').textContent =
+    `${prizeIndices.length} prize${prizeIndices.length !== 1 ? 's' : ''} remaining`;
+}
+
+// ── SPIN ──────────────────────────────────────────────────────────────────────
+function spin() {
+  if (spinning || prizeIndices.length === 0) return;
+  spinning = true;
+  hideWin();
+  
+  // Reset arrow position
+  arrowAngle = 0;
+  arrowVelocity = 0;
+  const pointer = document.getElementById('pointer');
+  pointer.style.transform = 'translateY(-50%) perspective(100px) rotateY(-10deg) rotate(0rad)';
+
+  const extraSpins = 5 + Math.random() * 3;
+  const extraAngle = Math.random() * Math.PI * 2;
+  const target = rotation + extraSpins * Math.PI * 2 + extraAngle;
+  const duration = 7000 + Math.random() * 2000;
+  const start = performance.now();
+  const startRot = rotation;
+  const seg = (Math.PI * 2) / prizeIndices.length;
+  let lastIdx = -1;
+
+  function easeWithTease(t) {
+    return 1 - Math.pow(1 - t, 5);
+  }
+
+  function animate(now) {
+    const t = Math.min((now - start) / duration, 1);
+    rotation = startRot + (target - startRot) * easeWithTease(t);
+    drawWheel();
+    
+    // Update arrow physics
+    updateArrow();
+
+    const norm = ((-rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const idx = Math.floor(norm / seg) % prizeIndices.length;
+    if (idx !== lastIdx) {
+      lastIdx = idx;
+      flashPointer(COLORS[prizeIndices[idx] % COLORS.length]);
+      
+      // Check for peg hits (each peg is at slice boundaries)
+      const pegAngle = (idx + 1) * seg; // Peg at the end of current slice
+      pegHitEffect(pegAngle);
+    }
+
+    if (t < 1) { 
+      requestAnimationFrame(animate); 
+      return; 
+    }
+
+    // Wheel has stopped, continue arrow swinging until it settles
+    function settleArrow() {
+      updateArrow();
+      
+      // If arrow is still moving significantly, continue animation
+      if (Math.abs(arrowVelocity) > 0.001 || Math.abs(arrowAngle) > 0.001) {
+        requestAnimationFrame(settleArrow);
+        return;
+      }
+      
+      // Arrow has settled, determine winner
+      spinning = false;
+      lastWinner = getWinnerFromArrow();
+      lastEmployee = pickEmployee();
+      showWin(lastWinner);
+      broadcast({ type: 'landed', prize: allPrizes[prizeIndices[lastWinner]], employee: lastEmployee });
+    }
+    
+    // Start arrow settling animation
+    requestAnimationFrame(settleArrow);
+  }
+
+  requestAnimationFrame(animate);
+}
+
+let arrowAngle = 0; // Current arrow angle in radians
+let arrowVelocity = 0; // Angular velocity
+const ARROW_DAMPING = 0.95; // Friction
+const ARROW_SPRING = 0.3; // Spring back force
+const PEG_PUSH_FORCE = 0.8; // Force when peg hits arrow
+
+function updateArrow() {
+  // Apply spring force to return to center
+  arrowVelocity -= arrowAngle * ARROW_SPRING;
+  
+  // Apply damping
+  arrowVelocity *= ARROW_DAMPING;
+  
+  // Update angle
+  arrowAngle += arrowVelocity;
+  
+  // Limit angle
+  arrowAngle = Math.max(-0.5, Math.min(0.5, arrowAngle));
+  
+  // Apply rotation to arrow
+  const pointer = document.getElementById('pointer');
+  pointer.style.transform = `translateY(-50%) perspective(100px) rotateY(-10deg) rotate(${arrowAngle}rad)`;
+}
+
+function pegHitEffect(pegAngle) {
+  // Calculate relative angle between arrow and peg
+  const wheelAngle = -rotation % (Math.PI * 2);
+  const relativePegAngle = (pegAngle - wheelAngle + Math.PI * 2) % (Math.PI * 2);
+  
+  // If peg is near the arrow (within 0.2 radians)
+  if (Math.abs(relativePegAngle) < 0.2) {
+    // Push arrow away from peg
+    const pushDirection = Math.sign(relativePegAngle);
+    arrowVelocity += pushDirection * PEG_PUSH_FORCE;
+    
+    // Visual feedback
+    const pointer = document.getElementById('pointer');
+    pointer.style.filter = 'drop-shadow(0 0 12px rgba(255,255,255,0.8)) drop-shadow(2px 0 6px rgba(0,0,0,0.4))';
+    
+    setTimeout(() => {
+      pointer.style.filter = 'drop-shadow(0 0 8px rgba(0,0,0,0.6)) drop-shadow(2px 0 4px rgba(0,0,0,0.3))';
+    }, 100);
+  }
+}
+
+function getWinnerFromArrow() {
+  // Arrow points to angle 0 (right), so winner is based on wheel rotation
+  const seg = (Math.PI * 2) / prizeIndices.length;
+  const norm = ((-rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  
+  // Adjust for arrow deflection (arrowAngle affects which slice is selected)
+  const adjustedAngle = norm + arrowAngle * 0.3;
+  
+  return Math.floor(adjustedAngle / seg) % prizeIndices.length;
+}
+
+function flashPointer(color) {
+  document.getElementById('pointer').style.borderRightColor = color || '#fff';
+}
+
+// ── WIN ───────────────────────────────────────────────────────────────────────
+function pickEmployee() {
+  if (remainingEmployees.length === 0) remainingEmployees = [...allEmployees];
+  const idx = Math.floor(Math.random() * remainingEmployees.length);
+  return remainingEmployees.splice(idx, 1)[0];
+}
+
+function showWin(wheelIdx) {
+  const origIdx = prizeIndices[wheelIdx];
+  const color = COLORS[origIdx % COLORS.length];
+  document.getElementById('win-text').style.color = color;
+  document.getElementById('win-name').textContent = lastEmployee || '';
+  document.getElementById('win-prize').textContent = allPrizes[origIdx];
+  document.getElementById('win-overlay').classList.add('show');
+  launchConfetti();
+}
+
+function hideWin() {
+  document.getElementById('win-overlay').classList.remove('show');
+  stopConfetti();
+}
+
+function removePrize() {
+  if (lastWinner === null) return;
+  const origIdx = prizeIndices[lastWinner];
+  const prize = allPrizes[origIdx];
+  const color = COLORS[origIdx % COLORS.length];
+  prizeIndices.splice(lastWinner, 1);
+  const emp = lastEmployee;
+  lastWinner = null;
+  lastEmployee = null;
+  hideWin();
+  if (emp) { markEmployeeUsed(emp); addWinnerToLog(emp, prize, color); }
+  updateCount();
+  if (prizeIndices.length === 0) {
+    document.getElementById('done-screen').classList.add('show');
+    broadcast({ type: 'done' });
+  } else {
+    drawWheel();
+  }
+}
+
+// ── CONFETTI ──────────────────────────────────────────────────────────────────
+const cCanvas = document.getElementById('confetti-canvas');
+const cCtx = cCanvas.getContext('2d');
+let confettiPieces = [], confettiFrame = null;
+
+function launchConfetti() {
+  cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight;
+  confettiPieces = Array.from({ length: 180 }, () => ({
+    x: Math.random() * window.innerWidth, y: Math.random() * -600,
+    w: 8 + Math.random() * 10, h: 14 + Math.random() * 10,
+    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    rot: Math.random() * Math.PI * 2,
+    vx: (Math.random() - 0.5) * 4, vy: 3 + Math.random() * 5,
+    vr: (Math.random() - 0.5) * 0.2,
+  }));
+  animateConfetti();
+}
+
+function animateConfetti() {
+  cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+  confettiPieces.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    cCtx.save();
+    cCtx.translate(p.x, p.y);
+    cCtx.rotate(p.rot);
+    cCtx.fillStyle = p.color;
+    cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    cCtx.restore();
+  });
+  confettiPieces = confettiPieces.filter(p => p.y < window.innerHeight + 100);
+  if (confettiPieces.length > 0) confettiFrame = requestAnimationFrame(animateConfetti);
+}
+
+function stopConfetti() {
+  if (confettiFrame) { cancelAnimationFrame(confettiFrame); confettiFrame = null; }
+  cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+}
+
+// ── WEBSOCKET ─────────────────────────────────────────────────────────────────
+let ws;
+function broadcast(obj) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+}
+
+function connectWS() {
+  ws = new WebSocket(`ws://${location.host}`);
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'spin') spin();
+    if (msg.type === 'remove') removePrize();
+    if (msg.type === 'spinAgain') { hideWin(); spin(); }
+  };
+  ws.onclose = () => setTimeout(connectWS, 2000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildSidebar();
+resizeWheel();
+updateCount();
+connectWS();
+initBg();
+animateBg();
+</script>
+</body>
+</html>

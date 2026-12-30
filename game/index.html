@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Prize Wheel Setup</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f0f1a;
+      color: #e5e7eb;
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #setup {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: min(90vw, 520px);
+    }
+    h1 { font-size: 2rem; text-align: center; color: #f59e0b; }
+    p  { color: #9ca3af; text-align: center; font-size: 0.95rem; }
+
+    textarea {
+      width: 100%;
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 10px;
+      color: #e5e7eb;
+      font-size: 1rem;
+      padding: 12px;
+      resize: vertical;
+    }
+
+    .section-label {
+      color: #9ca3af;
+      font-size: 0.85rem;
+      margin-bottom: -8px;
+    }
+
+    .theme-label {
+      color: #9ca3af;
+      font-size: 0.85rem;
+      margin-bottom: -8px;
+    }
+
+    #theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .theme-btn {
+      padding: 12px 8px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background: #1f2937;
+      color: #e5e7eb;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s;
+    }
+    .theme-btn:hover { border-color: #4b5563; }
+    .theme-btn.active { border-color: #f59e0b; }
+
+    #start-btn {
+      padding: 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #1f2937;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    #start-btn:hover { opacity: 0.9; }
+
+    #saved-note { text-align: center; font-size: 0.8rem; color: #4b5563; }
+  </style>
+</head>
+<body>
+  <div id="setup">
+    <h1>🎡 Prize Wheel Setup</h1>
+    <p>Fill in prizes and employees, then pick a theme and launch.</p>
+
+    <div class="section-label">🎁 Prizes (one per line)</div>
+    <textarea id="prizes-input" style="height:180px" placeholder="Free Pizza&#10;Gift Card&#10;Extra Vacation Day&#10;..."></textarea>
+
+    <div class="section-label">👤 Employees (one per line)</div>
+    <textarea id="employees-input" style="height:180px" placeholder="Jane Smith&#10;John Doe&#10;..."></textarea>
+
+    <div id="saved-note">Auto-saved as you type</div>
+
+    <div class="theme-label">Color Theme</div>
+    <div id="theme-grid">
+      <button class="theme-btn" data-theme="default">🌈 Default</button>
+      <button class="theme-btn" data-theme="halloween">🎃 Halloween</button>
+      <button class="theme-btn" data-theme="christmas">🎄 Christmas</button>
+      <button class="theme-btn" data-theme="july4">🎆 4th of July</button>
+      <button class="theme-btn" data-theme="spring">🌸 Spring</button>
+      <button class="theme-btn" data-theme="winter">❄️ Winter</button>
+    </div>
+
+    <button id="start-btn">Launch Wheel →</button>
+  </div>
+
+<script>
+  const input = document.getElementById('prizes-input');
+  input.value = localStorage.getItem('wheel-prizes') || '';
+  input.addEventListener('input', () => localStorage.setItem('wheel-prizes', input.value));
+
+  const empInput = document.getElementById('employees-input');
+  empInput.value = localStorage.getItem('wheel-employees') || '';
+  empInput.addEventListener('input', () => localStorage.setItem('wheel-employees', empInput.value));
+
+  // theme selection
+  let selectedTheme = localStorage.getItem('wheel-theme') || 'default';
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    if (btn.dataset.theme === selectedTheme) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedTheme = btn.dataset.theme;
+      localStorage.setItem('wheel-theme', selectedTheme);
+    });
+  });
+
+  document.getElementById('start-btn').addEventListener('click', () => {
+    const lines = input.value.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) { alert('Please enter at least 2 prizes.'); return; }
+    const emps = empInput.value.split('\n').map(l => l.trim()).filter(Boolean);
+    if (emps.length < 1) { alert('Please enter at least 1 employee.'); return; }
+    localStorage.setItem('wheel-prizes', input.value);
+    localStorage.setItem('wheel-employees', empInput.value);
+    localStorage.setItem('wheel-theme', selectedTheme);
+    window.open('wheel.html', '_blank');
+  });
+</script>
+</body>
+</html>
