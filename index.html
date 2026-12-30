@@ -7,10 +7,7 @@
     <style>
       :root {
         --bg: #0f172a;
-        --panel: #111827;
-        --panel-alt: #1f2937;
         --text: #e5e7eb;
-        --muted: #9ca3af;
         --accent: #f59e0b;
       }
 
@@ -19,32 +16,24 @@
       body {
         margin: 0;
         min-height: 100vh;
-        display: grid;
-        place-items: center;
+        padding: 32px 24px;
         background: radial-gradient(circle at top, #1e293b, var(--bg));
         color: var(--text);
         font-family: Arial, Helvetica, sans-serif;
       }
 
-      .panel {
-        width: min(90vw, 680px);
-        background: rgba(17, 24, 39, 0.9);
-        border: 1px solid rgba(255,255,255,0.08);
-        border-radius: 18px;
-        box-shadow: 0 30px 60px rgba(0,0,0,0.35);
-        padding: 32px 24px;
-      }
-
       h1 {
-        margin: 0 0 20px;
+        margin: 0 0 24px;
         text-align: center;
         font-size: clamp(2rem, 6vw, 3rem);
       }
 
       .buttons {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 14px;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+        max-width: 1200px;
+        margin: 0 auto;
       }
 
       button {
@@ -54,31 +43,80 @@
         background: linear-gradient(135deg, var(--accent), #f97316);
         color: #1f2937;
         font-weight: 700;
-        font-size: 1rem;
-        padding: 16px 18px;
+        font-size: 0.95rem;
+        padding: 14px 12px;
         cursor: pointer;
         transition: transform 0.15s ease, box-shadow 0.15s ease;
-        box-shadow: 0 12px 24px rgba(245, 158, 11, 0.25);
+        box-shadow: 0 8px 20px rgba(245, 158, 11, 0.25);
       }
 
-      button:hover {
-        transform: translateY(-2px);
-      }
-
-      button:active {
-        transform: translateY(0);
-      }
+      button:hover { transform: translateY(-2px); }
+      button:active { transform: translateY(0); }
     </style>
   </head>
   <body>
-    <div class="panel">
-      <h1>Sound Board</h1>
-      <div class="buttons">
-        <button data-sound="sounds/Spicy.mp3">Play Spicy</button>
-        <button data-sound="sounds/understand.mp3">Play Understand</button>
-        <button data-sound="sounds/greenacres.mp3">Play Green Acres</button>
-        <button data-sound="sounds/FreeWeewy.mp3">Play Free Weewy</button>
-      </div>
+    <h1>Sound Board</h1>
+    <div class="buttons">
+      <button data-sound="sounds/a-team.mp3">A-Team</button>
+      <button data-sound="sounds/addams-family.mp3">Addams Family</button>
+      <button data-sound="sounds/ah-raspberry.mp3">Ah Raspberry</button>
+      <button data-sound="sounds/ahhh.mp3">Ahhh</button>
+      <button data-sound="sounds/angry-cat.mp3">Angry Cat</button>
+      <button data-sound="sounds/ba-dum-tss.mp3">Ba Dum Tss</button>
+      <button data-sound="sounds/baby-shark.mp3">Baby Shark</button>
+      <button data-sound="sounds/barney-rooster.mp3">Barney Rooster</button>
+      <button data-sound="sounds/batman-66.mp3">Batman 66</button>
+      <button data-sound="sounds/bazinga.mp3">Bazinga</button>
+      <button data-sound="sounds/boring.mp3">Boring</button>
+      <button data-sound="sounds/can-t-touch-this.mp3">Can't Touch This</button>
+      <button data-sound="sounds/cartoon-running.mp3">Cartoon Running</button>
+      <button data-sound="sounds/cowbell.mp3">Cowbell</button>
+      <button data-sound="sounds/crickets.mp3">Crickets</button>
+      <button data-sound="sounds/d-oh.mp3">D'oh</button>
+      <button data-sound="sounds/dance-party.mp3">Dance Party</button>
+      <button data-sound="sounds/don-t-be-rude.mp3">Don't Be Rude</button>
+      <button data-sound="sounds/duh-duh-duhn.mp3">Duh Duh Duhn</button>
+      <button data-sound="sounds/evil-laugh.mp3">Evil Laugh</button>
+      <button data-sound="sounds/ewww.mp3">Ewww</button>
+      <button data-sound="sounds/FreeWeewy.mp3">Free Weewy</button>
+      <button data-sound="sounds/gangnam-style.mp3">Gangnam Style</button>
+      <button data-sound="sounds/gomer-congratulations.mp3">Gomer Congratulations</button>
+      <button data-sound="sounds/gosh.mp3">Gosh</button>
+      <button data-sound="sounds/greenacres.mp3">Green Acres</button>
+      <button data-sound="sounds/ha-ha.mp3">Ha Ha</button>
+      <button data-sound="sounds/hallelujah.mp3">Hallelujah</button>
+      <button data-sound="sounds/i-don-t-think-so.mp3">I Don't Think So</button>
+      <button data-sound="sounds/idiot.mp3">Idiot</button>
+      <button data-sound="sounds/jaws.mp3">Jaws</button>
+      <button data-sound="sounds/kids-cheering.mp3">Kids Cheering</button>
+      <button data-sound="sounds/kiss.mp3">Kiss</button>
+      <button data-sound="sounds/lucky-girl.mp3">Lucky Girl</button>
+      <button data-sound="sounds/magnum-pi.mp3">Magnum PI</button>
+      <button data-sound="sounds/mexican-hat-dance.mp3">Mexican Hat Dance</button>
+      <button data-sound="sounds/mexican-laugh.mp3">Mexican Laugh</button>
+      <button data-sound="sounds/minion-what.mp3">Minion What</button>
+      <button data-sound="sounds/minions-laughing.mp3">Minions Laughing</button>
+      <button data-sound="sounds/mission-impossible.mp3">Mission Impossible</button>
+      <button data-sound="sounds/mystery.mp3">Mystery</button>
+      <button data-sound="sounds/nut.mp3">Nut</button>
+      <button data-sound="sounds/oh.mp3">Oh</button>
+      <button data-sound="sounds/pizza-pizza.mp3">Pizza Pizza</button>
+      <button data-sound="sounds/r2d2.mp3">R2D2</button>
+      <button data-sound="sounds/rimshot.mp3">Rimshot</button>
+      <button data-sound="sounds/sad-trombone.mp3">Sad Trombone</button>
+      <button data-sound="sounds/save-big.mp3">Save Big</button>
+      <button data-sound="sounds/Spicy.mp3">Spicy</button>
+      <button data-sound="sounds/taco-bell.mp3">Taco Bell</button>
+      <button data-sound="sounds/thank-you.mp3">Thank You</button>
+      <button data-sound="sounds/thunder.mp3">Thunder</button>
+      <button data-sound="sounds/tim-grunt.mp3">Tim Grunt</button>
+      <button data-sound="sounds/tina-fat-lard.mp3">Tina Fat Lard</button>
+      <button data-sound="sounds/turkey.mp3">Turkey</button>
+      <button data-sound="sounds/understand.mp3">Understand</button>
+      <button data-sound="sounds/western.mp3">Western</button>
+      <button data-sound="sounds/yakety-sax.mp3">Yakety Sax</button>
+      <button data-sound="sounds/yodeling.mp3">Yodeling</button>
+      <button data-sound="sounds/you-rang.mp3">You Rang</button>
     </div>
 
     <script>
@@ -90,17 +128,14 @@
           currentAudio.pause();
           currentAudio.currentTime = 0;
         }
-
         const audio = new Audio(src);
         currentAudio = audio;
         audio.play().catch(() => { currentAudio = null; });
         audio.addEventListener('ended', () => { currentAudio = null; });
       }
 
-      buttons.forEach((button) => {
-        button.addEventListener('click', () => {
-          playSound(button.dataset.sound);
-        });
+      buttons.forEach(button => {
+        button.addEventListener('click', () => playSound(button.dataset.sound));
       });
     </script>
   </body>
