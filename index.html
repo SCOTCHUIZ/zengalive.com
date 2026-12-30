@@ -484,7 +484,6 @@
         <input type="number" id="edit-timein" placeholder="In (sec)" step="0.1" min="0" />
         <input type="number" id="edit-timeout" placeholder="Out (sec)" step="0.1" min="0" />
       </div>
-      <input type="number" id="edit-fadeout" placeholder="Fade out (sec, default auto)" step="0.5" min="0" />
       <div id="edit-status"></div>
       <div class="row">
         <button id="edit-save-btn" onclick="saveEdit()">Save</button>
@@ -598,62 +597,26 @@
     compressor.connect(gainNode);
     gainNode.connect(audioCtx.destination);
 
-    function playSound(url, timeIn, timeOut, fadeOut) {
+    function playSound(url, timeIn, timeOut) {
       if (current) { try { current.pause(); current.currentTime = 0; } catch(e){} current = null; }
       if (currentSource) { try { currentSource.disconnect(); } catch(e){} currentSource = null; }
       if (audioCtx.state === "suspended") audioCtx.resume();
-      gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
-      gainNode.gain.setValueAtTime(0.8, audioCtx.currentTime);
       current = new Audio(url);
       if (timeIn) current.currentTime = timeIn;
       const isLocal = url.startsWith("/");
-      let fadeTimer = null;
-      let fadeInterval = null;
-      function scheduleFade(end) {
-        if (fadeTimer) return;
-        const FADE = fadeOut || (end > 10 ? 3 : 1.5);
-        const delay = Math.max(0, (end - (current.currentTime || 0) - FADE) * 1000);
-        fadeTimer = setTimeout(() => {
-          if (isLocal) {
-            gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
-            gainNode.gain.setValueAtTime(gainNode.gain.value, audioCtx.currentTime);
-            gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + FADE);
-          } else {
-            const audio = current;
-            if (!audio) return;
-            const steps = 40;
-            let i = 0;
-            fadeInterval = setInterval(() => {
-              i++;
-              try { audio.volume = Math.max(0, 0.8 * (1 - i / steps)); } catch(e){}
-              if (i >= steps) { clearInterval(fadeInterval); fadeInterval = null; }
-            }, FADE * 1000 / steps);
-          }
-        }, delay);
-      }
-      function resetGain() {
-        if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
-        if (fadeInterval) { clearInterval(fadeInterval); fadeInterval = null; }
-        gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
-        gainNode.gain.setValueAtTime(0.8, audioCtx.currentTime);
-      }
       if (timeOut) {
         current.addEventListener("timeupdate", function() {
-          if (current && current.currentTime >= timeOut) { current.pause(); resetGain(); }
+          if (current && current.currentTime >= timeOut) current.pause();
         });
       }
-      current.addEventListener("ended", resetGain);
       if (isLocal) {
         current.play().then(() => {
           try {
             currentSource = audioCtx.createMediaElementSource(current);
             currentSource.connect(compressor);
           } catch(e) {}
-          if (current.duration) scheduleFade(timeOut || current.duration);
-          else current.addEventListener("loadedmetadata", () => scheduleFade(timeOut || current.duration), { once: true });
         }).catch(() => {});
       } else {
-        current.addEventListener("loadedmetadata", () => scheduleFade(timeOut || current.duration), { once: true });
         current.play().catch(() => {});
       }
     }
@@ -665,7 +628,7 @@
       const btn = document.createElement("button");
       btn.className = "sound-btn " + colorMap[i % colorMap.length];
       btn.textContent = s.label;
-      btn.onclick = () => playSound(s.url, s.timeIn || null, s.timeOut || null, s.fadeOut || null);
+      btn.onclick = () => playSound(s.url, s.timeIn || null, s.timeOut || null);
       container.appendChild(btn);
     }
 
@@ -706,8 +669,6 @@
     document.getElementById("stop-btn").onclick = () => {
       if (current) { try { current.pause(); current.currentTime = 0; } catch(e){} current = null; }
       if (currentSource) { try { currentSource.disconnect(); } catch(e){} currentSource = null; }
-      gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
-      gainNode.gain.setValueAtTime(0.8, audioCtx.currentTime);
     };
 
     window.switchTab = function(tab) {
@@ -889,7 +850,6 @@
       document.getElementById("edit-category").value = s.category;
       document.getElementById("edit-timein").value  = s.timeIn  != null ? s.timeIn  : "";
       document.getElementById("edit-timeout").value = s.timeOut != null ? s.timeOut : "";
-      document.getElementById("edit-fadeout").value = s.fadeOut != null ? s.fadeOut : "";
       document.getElementById("edit-status").textContent = "";
       document.getElementById("trim-playhead").style.display = "none";
       // load audio for timeline
@@ -919,15 +879,12 @@
       const category = document.getElementById("edit-category").value;
       const timeInVal = document.getElementById("edit-timein").value;
       const timeOutVal = document.getElementById("edit-timeout").value;
-      const fadeOutVal = document.getElementById("edit-fadeout").value;
       if (!label || !url) { status.textContent = "Label and URL are required."; return; }
       const updates = { label, url, category };
       const parsedIn  = timeInVal  !== "" ? parseFloat(timeInVal)  : null;
       const parsedOut = timeOutVal !== "" ? parseFloat(timeOutVal) : null;
-      const parsedFade = fadeOutVal !== "" ? parseFloat(fadeOutVal) : null;
       updates.timeIn  = (parsedIn  && parsedIn  > 0)                  ? parsedIn  : null;
       updates.timeOut = (parsedOut && parsedOut < trimDuration - 0.1) ? parsedOut : null;
-      updates.fadeOut = (parsedFade && parsedFade > 0)                ? parsedFade : null;
       await updateDoc(doc(db, "sounds", editingId), updates);
       const idx = allDocs.findIndex(s => s.id === editingId);
       if (idx !== -1) allDocs[idx] = { ...allDocs[idx], ...updates };
